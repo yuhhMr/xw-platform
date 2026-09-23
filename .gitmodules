@@ -1,0 +1,9 @@
+[submodule "end"]
+	path = end
+	url = git@github.com:yuhhMr/xw.git
+[submodule "front"]
+	path = front
+	url = git@github.com:yuhhMr/xw-web.git
+[submodule "mobile"]
+	path = mobile
+	url = git@github.com:yuhhMr/xw-uniapp.git

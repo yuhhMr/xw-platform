@@ -1,0 +1,73 @@
+# XW Platform 本地一体化环境（可选）
+# 使用方式：
+#   MYSQL_ROOT_PASSWORD=xxx XW_SECURITY_JWT_SECRET=xxx docker compose up -d   # 启动全部服务
+#   docker compose logs -f backend      # 查看应用日志
+#   docker compose down -v              # 停止并清理数据卷（会清空 MySQL/Redis 数据）
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: xw-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD 未设置}
+      MYSQL_DATABASE: xw
+      TZ: Asia/Shanghai
+    volumes:
+      - xw-mysql-data:/var/lib/mysql
+      - ./end/src/main/resources/db/changelog/baseline:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: xw-redis
+    volumes:
+      - xw-redis-data:/data
+    ports:
+      - "6379:6379"
+    command: >
+      sh -c "redis-server
+      --appendonly yes
+      --save 900 1
+      --save 300 10
+      --save 60 10000"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  end:
+    build: ./end
+    container_name: xw-end
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://xw-mysql:3306/xw?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPRING_DATA_REDIS_HOST: xw-redis
+      SPRING_DATA_REDIS_PORT: 6379
+      XW_TIMEZONE: Asia/Shanghai
+      XW_SECURITY_JWT_SECRET: ${XW_SECURITY_JWT_SECRET:?XW_SECURITY_JWT_SECRET 未设置}
+    ports:
+      - "8080:8080"
+    volumes:
+      - xw-upload:/app/upload
+
+volumes:
+  xw-mysql-data:
+  xw-redis-data:
+  xw-upload:
