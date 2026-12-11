@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"trae": {
+		"workspaceId": "181bf17909097e365edc8143b182f126"
+	},
+	"settings": {
+		"java.compile.nullAnalysis.mode": "disabled"
+	}
+}
